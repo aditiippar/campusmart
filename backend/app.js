@@ -46,6 +46,6 @@ app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
 app.use(express.static(path.join(__dirname, '../public'), { extensions: ['html'] }));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, '../public/home.html')));
-app.use((err, req, res, next) => { console.error(err); res.status(err.status || 500).json({ error: err.status ? err.message : 'Server error' }); });
+app.use((err, req, res, next) => { console.error(err); if (err.code === 'LIMIT_FILE_SIZE') return res.status(400).json({ error: 'Each photo must be under 4 MB' }); res.status(err.status || 500).json({ error: err.status ? err.message : 'Server error' }); });
 
 module.exports = { app, sessionMiddleware };
