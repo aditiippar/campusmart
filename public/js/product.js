@@ -4,7 +4,7 @@ const id = new URLSearchParams(location.search).get('id');
   try {
     const p = await api('/products/' + encodeURIComponent(id), { login: false });
     const mine = ME && ME.id === p.sellerId, can = p.status === 'AVAILABLE' && !mine;
-    $('#p').innerHTML = `<div class="gal">${p.images.map(i => `<img src="/uploads/${esc(i.path)}" alt="">`).join('')}</div>
+    $('#p').innerHTML = `<div class="gal">${p.images.map(i => `<img src="${esc(i.path)}" alt="">`).join('')}</div>
       <h1>${esc(p.title)}</h1><div class="price">${money(p.pricePaise)}</div>
       <p><span class="tag">${label(p.condition)}</span> <span class="tag">${label(p.category)}</span> <span class="tag">${label(p.status)}</span></p>
       <p style="white-space:pre-wrap">${esc(p.description)}</p>
