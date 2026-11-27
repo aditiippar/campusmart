@@ -59,7 +59,7 @@ async function refreshBadge() {
   const b = $('#nb'); if (b) { b.hidden = !n; b.textContent = n; }
 }
 function card(p) {
-  const img = p.images?.[0] ? `<img src="/uploads/${esc(p.images[0].path)}" alt="" loading="lazy">` : '<div class="noimg"></div>';
+  const img = p.images?.[0] ? `<img src="${esc(p.images[0].path)}" alt="" loading="lazy">` : '<div class="noimg"></div>';
   return `<a class="card pcard" href="/product-details?id=${esc(p.id)}">${img}<div class="in"><b>${esc(p.title)}</b><div class="price">${money(p.pricePaise)}</div><span class="tag">${label(p.condition)}</span> <span class="tag">${esc(p.college)}</span>${p.status==='RESERVED'?' <span class="tag">Reserved</span>':''}</div></a>`;
 }
 const empty = (icon, text) => `<div class="empty"><div style="font-size:3rem">${icon}</div><p>${text}</p></div>`;
