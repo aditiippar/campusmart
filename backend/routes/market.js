@@ -1,20 +1,18 @@
 const router = require('express').Router();
-const path = require('path');
-const fs = require('fs');
-const crypto = require('crypto');
 const multer = require('multer');
+const { v2: cloudinary } = require('cloudinary');
 const prisma = require('../prisma');
 const { requireAuth, wrap, notify } = require('../middleware');
 
-const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '../../uploads');
-const PROD_DIR = path.join(UPLOAD_DIR, 'products');
-fs.mkdirSync(PROD_DIR, { recursive: true });
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp' };
 const upload = multer({
-  storage: multer.diskStorage({ destination: PROD_DIR, filename: (r, f, cb) => cb(null, crypto.randomUUID() + EXT[f.mimetype]) }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 4 * 1024 * 1024, files: 5 },
   fileFilter: (r, f, cb) => cb(EXT[f.mimetype] ? null : Object.assign(new Error('Only JPG, PNG or WebP images'), { status: 400 }), !!EXT[f.mimetype])
 });
+
+const uploadToCloud = buf => new Promise((resolve, reject) =>
+  cloudinary.uploader.upload_stream({ folder: 'campusmart/products' }, (err, r) => err ? reject(err) : resolve(r)).end(buf));
 
 const CATS = ['ENGINEERING_TEXTBOOKS','ACADEMIC_BOOKS','REFERENCE_BOOKS','HANDWRITTEN_NOTES','PRINTED_NOTES','QUESTION_PAPERS','PRACTICAL_JOURNALS','LAB_MANUALS','STATIONERY','CALCULATORS','DRAWING_INSTRUMENTS','COLLEGE_ACCESSORIES','OTHER'];
 const CONDS = ['BRAND_NEW','LIKE_NEW','GOOD','USED','ACCEPTABLE'];
@@ -60,9 +58,10 @@ router.post('/products', requireAuth, upload.array('images', 5), wrap(async (req
   const paise = Math.round(parseFloat(price) * 100);
   if (!title || !description || !college || !CATS.includes(category) || !CONDS.includes(condition) || !(paise > 0) || paise > 10000000) return res.status(400).json({ error: 'Please fill every field correctly' });
   if (!req.files?.length) return res.status(400).json({ error: 'Add at least one photo' });
+  const uploaded = await Promise.all(req.files.map(f => uploadToCloud(f.buffer)));
   const p = await prisma.product.create({
     data: { sellerId: req.user.id, title: title.slice(0, 120), description: description.slice(0, 3000), pricePaise: paise, category, subcategory: subcategory?.slice(0, 80) || null, condition, college: college.slice(0, 120),
-      images: { create: req.files.map((f, i) => ({ path: 'products/' + f.filename, position: i })) } }
+      images: { create: uploaded.map((r, i) => ({ path: r.secure_url, position: i })) } }
   });
   await checkPrice(p);
   res.json(p);
